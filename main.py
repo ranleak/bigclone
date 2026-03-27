@@ -1,12 +1,10 @@
 import asyncio
+import contextlib
 import os
 import re
-import shutil
-import sys
-import contextlib
+from collections.abc import AsyncGenerator
 from datetime import datetime
 from pathlib import Path
-from typing import AsyncGenerator, Optional
 
 import modal
 
@@ -57,80 +55,80 @@ FONT_LINK = (
     "<link href=\"https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap\" rel=\"stylesheet\">\n"
 )
 
-BASE_CSS = f"""
-:root {{
+BASE_CSS = """
+:root {
   --bg: #FFF8F0; /* off-white */
   --primary: #FF6B35; /* orange */
   --secondary: #004E98; /* blue */
   --card: #FFECD2; /* peach */
   --ink: #000000;
-}}
-* {{ box-sizing: border-box; }}
-html, body {{ height: 100%; }}
-body {{
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
   margin: 0; padding: 0; background: var(--bg); color: var(--ink);
   font-family: 'Space Grotesk', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
   font-weight: 500; letter-spacing: 0.1px;
-}}
-.container {{ max-width: 1100px; margin: 0 auto; padding: 24px; }}
-.hero {{
+}
+.container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+.hero {
   background: var(--bg);
   padding: 40px 24px; margin-bottom: 24px;
   border: 3px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink);
-}}
-.title {{
+}
+.title {
   font-size: clamp(36px, 7vw, 72px); line-height: 1.02; margin: 0 0 8px 0; font-weight: 700;
-}}
-.subtitle {{ font-size: clamp(16px, 2.5vw, 22px); margin: 0; color: var(--secondary); font-weight: 500; }}
-.grid {{
+}
+.subtitle { font-size: clamp(16px, 2.5vw, 22px); margin: 0; color: var(--secondary); font-weight: 500; }
+.grid {
   display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; position: relative;
   background-image: linear-gradient(rgba(0,0,0,0.06) 1px, transparent 1px),
                     linear-gradient(90deg, rgba(0,0,0,0.06) 1px, transparent 1px);
   background-size: 24px 24px; background-position: -1px -1px;
   padding: 16px; border-radius: 8px;
-}}
-.card {{
+}
+.card {
   grid-column: span 12;
   background: var(--card); padding: 16px; border: 3px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink);
-}}
-@media (min-width: 800px) {{ .card.half {{ grid-column: span 6; }} }}
-.label {{ font-weight: 700; font-size: 14px; margin-bottom: 8px; display: block; }}
-.input {{
+}
+@media (min-width: 800px) { .card.half { grid-column: span 6; } }
+.label { font-weight: 700; font-size: 14px; margin-bottom: 8px; display: block; }
+.input {
   width: 100%; padding: 14px 16px; border: 3px solid var(--ink); border-radius: 8px;
   outline: none; background: #fff; font-weight: 500;
-}}
-.button {{
+}
+.button {
   display: inline-block; background: var(--primary); color: white; padding: 14px 18px;
   border: 3px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink);
   font-weight: 700; cursor: pointer; transition: transform .05s ease;
-}}
-.button:active {{ transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }}
-.small {{ font-size: 13px; color: #333; }}
-.link {{ color: var(--secondary); text-decoration: none; border-bottom: 2px solid var(--secondary); font-weight: 700; }}
-.link:hover {{ background: #dfefff; }}
-.logs {{
+}
+.button:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+.small { font-size: 13px; color: #333; }
+.link { color: var(--secondary); text-decoration: none; border-bottom: 2px solid var(--secondary); font-weight: 700; }
+.link:hover { background: #dfefff; }
+.logs {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
   font-size: 12.5px; background: #fff; height: 320px; overflow: auto; padding: 12px;
   border: 3px solid var(--ink); border-radius: 8px; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.05);
-}}
-.progress {{
+}
+.progress {
   width: 100%; height: 16px; background: #fff; border: 3px solid var(--ink); border-radius: 8px; position: relative; overflow: hidden;
-}}
-.progress-bar {{
+}
+.progress-bar {
   position: absolute; left: 0; top: 0; height: 100%; width: 20%; background: var(--secondary);
   animation: indet 1.2s infinite; box-shadow: 2px 0 0 var(--ink) inset;
-}}
-@keyframes indet {{
-  0% {{ left: -30%; width: 20%; }}
-  50% {{ left: 40%; width: 40%; }}
-  100% {{ left: 110%; width: 20%; }}
-}}
-.footer {{ margin-top: 18px; color: #333; }}
-.badge {{ display: inline-block; padding: 4px 8px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; font-size: 12px; font-weight: 700; }}
-.list {{ list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }}
-.list-item {{ grid-column: span 12; background: #fff; border: 3px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink); padding: 12px; }}
-@media (min-width: 800px) {{ .list-item {{ grid-column: span 6; }} }}
-.code {{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; background: #fff; padding: 2px 6px; border-radius: 6px; border: 2px solid var(--ink); }}
+}
+@keyframes indet {
+  0% { left: -30%; width: 20%; }
+  50% { left: 40%; width: 40%; }
+  100% { left: 110%; width: 20%; }
+}
+.footer { margin-top: 18px; color: #333; }
+.badge { display: inline-block; padding: 4px 8px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; font-size: 12px; font-weight: 700; }
+.list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
+.list-item { grid-column: span 12; background: #fff; border: 3px solid var(--ink); border-radius: 8px; box-shadow: 4px 4px 0 var(--ink); padding: 12px; }
+@media (min-width: 800px) { .list-item { grid-column: span 6; } }
+.code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace; background: #fff; padding: 2px 6px; border-radius: 6px; border: 2px solid var(--ink); }
 """
 
 INDEX_HTML = f"""
@@ -336,7 +334,7 @@ async def run_httrack(url: str, dest_slug: str, workdir: str) -> AsyncGenerator[
 
 @app.asgi_app(image=image, volumes={MOUNT_PATH: volume}, cpu=8.0, timeout=60 * 60)
 def fastapi_app():
-    from fastapi import FastAPI, HTTPException, Request
+    from fastapi import FastAPI, Request
     from fastapi.responses import HTMLResponse, PlainTextResponse, StreamingResponse
     from fastapi.staticfiles import StaticFiles
 
@@ -406,8 +404,8 @@ def fastapi_app():
 # This runs the same ASGI app outside Modal (without volume persistence semantics).
 try:
     from fastapi import FastAPI
-    from fastapi.staticfiles import StaticFiles
     from fastapi.responses import HTMLResponse
+    from fastapi.staticfiles import StaticFiles
 
     def _make_local_app() -> FastAPI:
         os.makedirs(SITES_DIR, exist_ok=True)
@@ -419,7 +417,7 @@ try:
             return HTMLResponse(INDEX_HTML)
 
         from starlette.requests import Request
-        from starlette.responses import StreamingResponse, PlainTextResponse
+        from starlette.responses import PlainTextResponse, StreamingResponse
 
         @app_local.get("/clone")
         async def _clone(url: str, request: Request):

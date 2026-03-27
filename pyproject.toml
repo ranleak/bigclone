@@ -1,0 +1,56 @@
+[tool.ruff]
+# Set the maximum line length. 
+# 120 is generally a good fit for Modal/FastAPI apps with inline HTML/CSS.
+line-length = 120
+
+# Assume Python 3.10 as the minimum version (adjust if you are targeting 3.11/3.12)
+target-version = "py310"
+
+# Directories to exclude from linting/formatting
+exclude = [
+    ".git",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".venv",
+    "venv",
+    "__pycache__",
+]
+
+[tool.ruff.lint]
+# Select the following rule sets:
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # pyflakes
+    "I",      # isort (import sorting)
+    "UP",     # pyupgrade (modernize syntax)
+    "B",      # flake8-bugbear (common bugs and design issues)
+    "ASYNC",  # flake8-async (async/await issues)
+    "RUF",    # Ruff-specific rules
+]
+
+# Ignore specific rules that might conflict with your structure
+ignore = [
+    "E501", # Line too long (handled by the formatter mostly, but allows long HTML string lines to pass the linter)
+]
+
+# Allow autofix for all enabled rules (when `--fix` is passed)
+fixable = ["ALL"]
+unfixable = []
+
+[tool.ruff.lint.isort]
+# Combines `import` and `from ... import` on the same line if they match
+combine-as-imports = true
+
+[tool.ruff.format]
+# Use double quotes for strings.
+quote-style = "double"
+
+# Indent with spaces.
+indent-style = "space"
+
+# Respect magic trailing commas (keeps items on separate lines if there's a trailing comma).
+skip-magic-trailing-comma = false
+
+# Auto-detect line endings.
+line-ending = "auto"
