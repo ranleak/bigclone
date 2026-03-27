@@ -332,7 +332,8 @@ async def run_httrack(url: str, dest_slug: str, workdir: str) -> AsyncGenerator[
 
 # ===== ASGI app =====
 
-@app.asgi_app(image=image, volumes={MOUNT_PATH: volume}, cpu=8.0, timeout=60 * 60)
+@app.function(image=image, volumes={MOUNT_PATH: volume}, cpu=8.0, timeout=60 * 60)
+@modal.asgi_app()
 def fastapi_app():
     from fastapi import FastAPI, Request
     from fastapi.responses import HTMLResponse, PlainTextResponse, StreamingResponse
